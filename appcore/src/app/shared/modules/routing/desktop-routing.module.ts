@@ -29,6 +29,11 @@ const routes: Routes = [
     loadChildren: () => import("../../../year-progress/year-progress.module").then(module => module.YearProgressModule)
   },
   {
+    path: AppRoutes.yearInReview,
+    loadChildren: () =>
+      import("../../../desktop/year-in-review/year-in-review.module").then(module => module.YearInReviewModule)
+  },
+  {
     path: AppRoutes.globalSettings,
     loadChildren: () =>
       import("../../../global-settings/global-settings.module").then(module => module.GlobalSettingsModule)

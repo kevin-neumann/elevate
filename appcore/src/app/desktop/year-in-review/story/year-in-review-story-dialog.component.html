@@ -1,0 +1,211 @@
+<div class="story" [ngClass]="current?.theme">
+  <div class="bubbles">
+    <span *ngFor="let b of [1, 2, 3, 4, 5, 6]" [class]="'bubble b' + b"></span>
+  </div>
+
+  <div class="progress-bars">
+    <div class="bar" *ngFor="let slide of slides; let i = index" (click)="goTo(i)">
+      <div class="fill" [style.width.%]="barProgress(i)"></div>
+    </div>
+  </div>
+
+  <div class="top-actions">
+    <button mat-icon-button (click)="togglePause()" [matTooltip]="paused ? 'Resume (space)' : 'Pause (space)'">
+      <mat-icon>{{ paused ? "play_arrow" : "pause" }}</mat-icon>
+    </button>
+    <button mat-icon-button (click)="close()" matTooltip="Close">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <div class="tap-zone left" (click)="previous()"></div>
+  <div class="tap-zone right" (click)="next()"></div>
+
+  <div class="slide" [ngSwitch]="current?.kind">
+    <!-- INTRO -->
+    <div *ngSwitchCase="'intro'" class="content center">
+      <div class="kicker">Your year in review</div>
+      <div class="mega">{{ stats.year }}</div>
+      <div class="line">
+        {{ stats.sport ? Formatter.sportLabel(stats.sport) + " edition." : "Let's look back at every mile, minute and meter." }}
+      </div>
+    </div>
+
+    <!-- WORKOUTS -->
+    <div *ngSwitchCase="'workouts'" class="content">
+      <div class="kicker">You showed up</div>
+      <div class="mega"><app-yir-count-up [value]="stats.totals.count"></app-yir-count-up></div>
+      <div class="line">times this year.</div>
+      <div class="sub">
+        That's <strong>{{ stats.activeDays }}</strong> active days, or one every
+        <strong>{{ Formatter.smart(stats.daysInYear / stats.activeDays) }}</strong> days.
+      </div>
+    </div>
+
+    <!-- DISTANCE -->
+    <div *ngSwitchCase="'distance'" class="content">
+      <div class="kicker">You covered</div>
+      <div class="mega">
+        <app-yir-count-up [value]="formatter.distanceValue(stats.totals.distance)"></app-yir-count-up>
+        <span class="unit">{{ formatter.distanceUnit }}</span>
+      </div>
+      <div class="sub" *ngFor="let fact of distanceFacts">
+        <mat-icon>{{ fact.icon }}</mat-icon>
+        <span><strong>{{ Formatter.smart(fact.value) }}</strong> {{ fact.label }}</span>
+      </div>
+    </div>
+
+    <!-- TIME -->
+    <div *ngSwitchCase="'time'" class="content">
+      <div class="kicker">You spent</div>
+      <div class="mega">
+        <app-yir-count-up [value]="formatter.hoursValue(stats.totals.movingTime)"></app-yir-count-up>
+        <span class="unit">hours</span>
+      </div>
+      <div class="line">on the move.</div>
+      <div class="sub">
+        <mat-icon>movie</mat-icon>
+        <span>That's <strong>{{ Formatter.smart(stats.totals.movingTime / 7200) }}</strong> feature films. Worth it.</span>
+      </div>
+    </div>
+
+    <!-- ELEVATION -->
+    <div *ngSwitchCase="'elevation'" class="content">
+      <div class="kicker">You climbed</div>
+      <div class="mega">
+        <app-yir-count-up [value]="formatter.elevationValue(stats.totals.elevationGain)"></app-yir-count-up>
+        <span class="unit">{{ formatter.elevationUnit }}</span>
+      </div>
+      <div class="mountain">
+        <svg viewBox="0 0 300 120">
+          <path d="M0 120 L90 40 L130 70 L190 10 L300 120 Z" class="peak"></path>
+          <path d="M190 10 L172 32 L183 28 L190 36 L198 27 L208 30 Z" class="snow"></path>
+        </svg>
+      </div>
+      <div class="sub">
+        <mat-icon>landscape</mat-icon>
+        <span>
+          <strong>{{ Formatter.smart(stats.totals.elevationGain / 8848.86) }}×</strong> Mount Everest, sea level to summit.
+        </span>
+      </div>
+    </div>
+
+    <!-- SPORTS -->
+    <div *ngSwitchCase="'sports'" class="content center">
+      <div class="kicker">Your #1 sport was</div>
+      <div class="big-title">
+        <mat-icon>{{ Formatter.sportIcon(stats.sports[0].type) }}</mat-icon>
+        {{ Formatter.sportLabel(stats.sports[0].type) }}
+      </div>
+      <app-yir-donut-chart
+        class="story-donut"
+        [slices]="sportSlices"
+        [centerTop]="Formatter.percent(stats.sports[0].share)"
+        centerBottom="of your time"
+      ></app-yir-donut-chart>
+      <div class="sub">across {{ stats.sports.length }} different sports</div>
+    </div>
+
+    <!-- MONTHS -->
+    <div *ngSwitchCase="'months'" class="content">
+      <div class="kicker">Your biggest month</div>
+      <div class="big-title">{{ Formatter.MONTHS[stats.bestMonth.month] }}</div>
+      <app-yir-bar-chart
+        [labels]="Formatter.MONTHS_SHORT"
+        [values]="monthValues"
+        [showValues]="false"
+        [height]="200"
+        color="rgba(255,255,255,0.35)"
+        peakColor="linear-gradient(180deg, #fff, #ffd166)"
+      ></app-yir-bar-chart>
+      <div class="sub">
+        {{ stats.bestMonth.count }} activities · {{ formatter.duration(stats.bestMonth.movingTime) }}
+      </div>
+    </div>
+
+    <!-- STREAK -->
+    <div *ngSwitchCase="'streak'" class="content center">
+      <mat-icon class="hero-icon flame">local_fire_department</mat-icon>
+      <div class="mega"><app-yir-count-up [value]="stats.longestDayStreak.length"></app-yir-count-up></div>
+      <div class="line">day streak</div>
+      <div class="sub">
+        {{ Formatter.date(stats.longestDayStreak.start, "MMM D") }} → {{ Formatter.date(stats.longestDayStreak.end, "MMM D") }}
+        · plus {{ stats.longestWeekStreak }} weeks in a row with a workout
+      </div>
+    </div>
+
+    <!-- CLOCK -->
+    <div *ngSwitchCase="'clock'" class="content center">
+      <div class="kicker">You are an</div>
+      <div class="big-title">{{ stats.chronotype }}</div>
+      <app-yir-clock-chart
+        class="story-clock"
+        [hours]="stats.hours"
+        [centerTop]="Formatter.hour(stats.favoriteHour)"
+        centerBottom="favorite start"
+      ></app-yir-clock-chart>
+      <div class="sub" *ngIf="stats.favoriteWeekday !== null">
+        and <strong>{{ Formatter.WEEKDAYS[stats.favoriteWeekday] }}s</strong> were made for training.
+      </div>
+    </div>
+
+    <!-- RECORD -->
+    <div *ngSwitchCase="'record'" class="content">
+      <div class="kicker">Your standout moment</div>
+      <div class="big-title">{{ topRecord.activityName }}</div>
+      <div class="mega small">{{ formatter.unit(topRecord.value, topRecord.unit) }}</div>
+      <div class="sub">
+        <mat-icon>{{ Formatter.sportIcon(topRecord.activityType) }}</mat-icon>
+        <span>{{ topRecord.label }} · {{ Formatter.date(topRecord.date, "dddd, MMMM D") }}</span>
+      </div>
+      <div class="sub" *ngIf="toughestRecord && toughestRecord.activityId !== topRecord.activityId">
+        <mat-icon>{{ toughestRecord.icon }}</mat-icon>
+        <span>
+          {{ toughestRecord.label }}: <strong>{{ toughestRecord.activityName }}</strong>
+          ({{ formatter.unit(toughestRecord.value, toughestRecord.unit) }})
+        </span>
+      </div>
+    </div>
+
+    <!-- FITNESS -->
+    <div *ngSwitchCase="'fitness'" class="content center">
+      <div class="kicker">Peak fitness</div>
+      <div class="mega"><app-yir-count-up [value]="peakFitness.ctl"></app-yir-count-up></div>
+      <div class="line">CTL on {{ Formatter.date(peakFitness.date, "MMMM D") }}</div>
+      <div class="sub">
+        From {{ Formatter.number(peakFitness.startCtl) }} on Jan 1 to {{ Formatter.number(peakFitness.endCtl) }} at year end
+      </div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div *ngSwitchCase="'summary'" class="content center">
+      <div class="summary-card">
+        <div class="summary-head">
+          <div class="summary-year">{{ stats.year }}</div>
+          <div class="summary-title">
+            {{ stats.sport ? Formatter.sportLabel(stats.sport) : "Year" }} in Review
+          </div>
+        </div>
+        <div class="summary-grid">
+          <div><strong>{{ stats.totals.count }}</strong><span>activities</span></div>
+          <div><strong>{{ formatter.distance(stats.totals.distance, false) }}</strong><span>{{ formatter.distanceUnit }}</span></div>
+          <div><strong>{{ Formatter.number(formatter.hoursValue(stats.totals.movingTime)) }}</strong><span>hours</span></div>
+          <div><strong>{{ formatter.elevation(stats.totals.elevationGain, false) }}</strong><span>{{ formatter.elevationUnit }} climbed</span></div>
+          <div><strong>{{ stats.activeDays }}</strong><span>active days</span></div>
+          <div *ngIf="stats.longestDayStreak"><strong>{{ stats.longestDayStreak.length }}</strong><span>day streak</span></div>
+        </div>
+        <div class="summary-foot" *ngIf="!stats.sport && stats.sports.length">
+          <mat-icon>{{ Formatter.sportIcon(stats.sports[0].type) }}</mat-icon>
+          Top sport: {{ Formatter.sportLabel(stats.sports[0].type) }}
+          <ng-container *ngIf="stats.chronotype"> · {{ stats.chronotype }}</ng-container>
+        </div>
+      </div>
+      <div class="actions">
+        <button mat-stroked-button (click)="goTo(0)"><mat-icon>replay</mat-icon> Replay</button>
+        <button mat-flat-button (click)="close()">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint">← → to navigate · space to pause</div>
+</div>

@@ -17,6 +17,7 @@ export class AppRoutes {
   public static readonly goals: string = "goals";
   public static readonly activity: string = "activity";
   public static readonly connectors: string = "connectors";
+  public static readonly yearInReview: string = "yearInReview";
 
   // Extension
   public static readonly downloadDesktopApp: string = "desktopApp";

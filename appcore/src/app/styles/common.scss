@@ -81,3 +81,10 @@ $padding-large: 20px;
 .pad-lrg-b {
   padding-bottom: $padding-large;
 }
+
+// Year in review full screen story dialog
+.yir-story-panel .mat-dialog-container {
+  padding: 0;
+  border-radius: 0;
+  overflow: hidden;
+}

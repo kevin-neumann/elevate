@@ -31,6 +31,11 @@ export class DesktopMenuItemsProvider implements MenuItemsProvider {
       routerLinkActive: true
     },
     {
+      icon: "auto_awesome",
+      routerLink: AppRoutes.yearInReview,
+      routerLinkActive: true
+    },
+    {
       icon: "settings",
       routerLink: AppRoutes.globalSettings,
       routerLinkActive: true

@@ -7,6 +7,7 @@
 # Generated data
 coverage
 dist
+package
 node_modules
 
 # OS/IDE

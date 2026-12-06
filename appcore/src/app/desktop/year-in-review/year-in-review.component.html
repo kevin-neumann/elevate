@@ -1,0 +1,400 @@
+<div *ngIf="loading && hasActivities !== false">
+  <mat-progress-bar mode="buffer"></mat-progress-bar>
+</div>
+
+<app-activities-required></app-activities-required>
+
+<div class="yir-canvas" *ngIf="hasActivities && stats">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="orb orb-a"></div>
+    <div class="orb orb-b"></div>
+    <div class="hero-content">
+      <div class="eyebrow">Your</div>
+      <div class="year-nav">
+        <button
+          class="year-arrow"
+          (click)="onYearChange(olderYear)"
+          [disabled]="!olderYear"
+          [matTooltip]="olderYear ? 'See ' + olderYear : 'No earlier activities'"
+        >
+          <mat-icon>chevron_left</mat-icon>
+        </button>
+        <h1 class="hero-year">{{ stats.year }}</h1>
+        <button
+          class="year-arrow"
+          (click)="onYearChange(newerYear)"
+          [disabled]="!newerYear"
+          [matTooltip]="newerYear ? 'See ' + newerYear : 'No later activities'"
+        >
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+      </div>
+      <div class="hero-title">{{ headline }}</div>
+
+      <div class="year-pills" *ngIf="years.length > 1">
+        <button
+          *ngFor="let year of years"
+          class="chip small"
+          [class.active]="year === selectedYear"
+          (click)="onYearChange(year)"
+        >
+          {{ year }}
+        </button>
+      </div>
+
+      <div class="controls">
+        <button mat-flat-button class="play-button" (click)="playStory()" [disabled]="!stats.totals.count">
+          <mat-icon>play_circle</mat-icon>
+          Play my year
+        </button>
+      </div>
+
+      <div class="sport-chips">
+        <button class="chip" [class.active]="!selectedSport" (click)="onSportChange(null)">
+          <mat-icon>all_inclusive</mat-icon>
+          All sports
+        </button>
+        <button
+          *ngFor="let sport of sports"
+          class="chip"
+          [class.active]="selectedSport === sport"
+          (click)="onSportChange(sport)"
+        >
+          <mat-icon>{{ Formatter.sportIcon(sport) }}</mat-icon>
+          {{ Formatter.sportLabel(sport) }}
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <ng-container *ngIf="stats.totals.count; else noActivities">
+    <!-- HEADLINE TOTALS -->
+    <section class="section" appYirReveal>
+      <h2 class="section-title">The big numbers</h2>
+      <div class="totals-grid">
+        <div class="total-card c1">
+          <mat-icon>straighten</mat-icon>
+          <div class="big">
+            <app-yir-count-up [value]="formatter.distanceValue(stats.totals.distance)"></app-yir-count-up>
+            <small>{{ formatter.distanceUnit }}</small>
+          </div>
+          <div class="caption">Total distance</div>
+          <div *ngIf="stats.deltas" class="delta" [ngClass]="deltaClass(stats.deltas.distance)">
+            <ng-container *ngIf="stats.deltas.distance !== null; else newDelta">
+              {{ Formatter.percent(stats.deltas.distance, true) }} vs {{ stats.deltas.previousYear }}
+            </ng-container>
+          </div>
+        </div>
+        <div class="total-card c2">
+          <mat-icon>schedule</mat-icon>
+          <div class="big">
+            <app-yir-count-up [value]="formatter.hoursValue(stats.totals.movingTime)"></app-yir-count-up>
+            <small>hours</small>
+          </div>
+          <div class="caption">Time moving</div>
+          <div *ngIf="stats.deltas" class="delta" [ngClass]="deltaClass(stats.deltas.movingTime)">
+            <ng-container *ngIf="stats.deltas.movingTime !== null; else newDelta">
+              {{ Formatter.percent(stats.deltas.movingTime, true) }} vs {{ stats.deltas.previousYear }}
+            </ng-container>
+          </div>
+        </div>
+        <div class="total-card c3">
+          <mat-icon>terrain</mat-icon>
+          <div class="big">
+            <app-yir-count-up [value]="formatter.elevationValue(stats.totals.elevationGain)"></app-yir-count-up>
+            <small>{{ formatter.elevationUnit }}</small>
+          </div>
+          <div class="caption">Elevation gained</div>
+          <div *ngIf="stats.deltas" class="delta" [ngClass]="deltaClass(stats.deltas.elevationGain)">
+            <ng-container *ngIf="stats.deltas.elevationGain !== null; else newDelta">
+              {{ Formatter.percent(stats.deltas.elevationGain, true) }} vs {{ stats.deltas.previousYear }}
+            </ng-container>
+          </div>
+        </div>
+        <div class="total-card c4">
+          <mat-icon>fitness_center</mat-icon>
+          <div class="big">
+            <app-yir-count-up [value]="stats.totals.count"></app-yir-count-up>
+          </div>
+          <div class="caption">Workouts logged</div>
+          <div *ngIf="stats.deltas" class="delta" [ngClass]="deltaClass(stats.deltas.count)">
+            <ng-container *ngIf="stats.deltas.count !== null; else newDelta">
+              {{ Formatter.percent(stats.deltas.count, true) }} vs {{ stats.deltas.previousYear }}
+            </ng-container>
+          </div>
+        </div>
+      </div>
+      <div class="mini-stats">
+        <div><strong>{{ stats.activeDays }}</strong> active days</div>
+        <div *ngIf="stats.totals.calories"><strong>{{ Formatter.number(stats.totals.calories) }}</strong> kcal burned</div>
+        <div><strong>{{ formatter.duration(stats.totals.movingTime / stats.totals.count) }}</strong> average session</div>
+        <div *ngIf="stats.totals.distance">
+          <strong>{{ formatter.distance(stats.totals.distance / stats.totals.count) }}</strong> average distance
+        </div>
+      </div>
+    </section>
+
+    <!-- FUN EQUIVALENTS -->
+    <section class="section" appYirReveal *ngIf="stats.funFacts.length">
+      <h2 class="section-title">Put another way…</h2>
+      <div class="fun-grid">
+        <div class="fun-card" *ngFor="let fact of stats.funFacts; let i = index" [style.animation-delay.ms]="i * 120">
+          <mat-icon>{{ fact.icon }}</mat-icon>
+          <div class="fun-value">{{ Formatter.smart(fact.value) }}</div>
+          <div class="fun-label">{{ fact.label }}</div>
+          <div class="fun-detail">{{ fact.detail }}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SPORTS -->
+    <section class="section" appYirReveal *ngIf="!selectedSport && stats.sports.length > 0">
+      <h2 class="section-title">Your top sports</h2>
+      <div class="sports-layout">
+        <app-yir-donut-chart
+          [slices]="sportSlices"
+          [centerTop]="stats.sports.length + ''"
+          [centerBottom]="stats.sports.length > 1 ? 'sports' : 'sport'"
+        ></app-yir-donut-chart>
+        <div class="sport-list">
+          <div class="sport-row" *ngFor="let sport of stats.sports | slice: 0:6; let i = index">
+            <div class="rank" [style.background]="Formatter.color(i)">{{ i + 1 }}</div>
+            <mat-icon>{{ Formatter.sportIcon(sport.type) }}</mat-icon>
+            <div class="sport-info">
+              <div class="sport-name">
+                {{ Formatter.sportLabel(sport.type) }}
+                <span class="share">{{ Formatter.percent(sport.share) }}</span>
+              </div>
+              <div class="sport-bar">
+                <div [style.width.%]="sport.share * 100" [style.background]="Formatter.color(i)"></div>
+              </div>
+              <div class="sport-meta">
+                {{ sport.count }} activities · {{ formatter.duration(sport.movingTime) }}
+                <ng-container *ngIf="sport.distance"> · {{ formatter.distance(sport.distance) }}</ng-container>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MONTHLY TRENDS -->
+    <section class="section" appYirReveal>
+      <h2 class="section-title">Month by month</h2>
+      <div class="toggle-row">
+        <button
+          *ngFor="let metric of monthMetrics"
+          class="chip small"
+          [class.active]="selectedMonthMetric === metric.key"
+          (click)="onMonthMetricChange(metric.key)"
+        >
+          {{ metric.label }}
+        </button>
+      </div>
+      <app-yir-bar-chart
+        [labels]="Formatter.MONTHS_SHORT"
+        [values]="monthValues"
+        [displayValues]="monthDisplays"
+        [tooltips]="monthTooltips"
+        [height]="240"
+      ></app-yir-bar-chart>
+      <div class="callout" *ngIf="stats.bestMonth">
+        <mat-icon>star</mat-icon>
+        <span>
+          <strong>{{ Formatter.MONTHS[stats.bestMonth.month] }}</strong> was your biggest month:
+          {{ stats.bestMonth.count }} activities and {{ formatter.duration(stats.bestMonth.movingTime) }} on the move.
+        </span>
+      </div>
+    </section>
+
+    <!-- CONSISTENCY -->
+    <section class="section" appYirReveal>
+      <h2 class="section-title">Consistency</h2>
+      <app-yir-calendar-heatmap
+        [days]="stats.days"
+        [weeks]="stats.weeksInGrid"
+        [formatter]="formatter"
+      ></app-yir-calendar-heatmap>
+      <div class="streak-grid">
+        <div class="streak-card" *ngIf="stats.longestDayStreak">
+          <mat-icon class="flame">local_fire_department</mat-icon>
+          <div class="big"><app-yir-count-up [value]="stats.longestDayStreak.length"></app-yir-count-up></div>
+          <div class="caption">day streak</div>
+          <div class="sub">
+            {{ Formatter.date(stats.longestDayStreak.start) }} – {{ Formatter.date(stats.longestDayStreak.end) }}
+          </div>
+        </div>
+        <div class="streak-card">
+          <mat-icon>event_repeat</mat-icon>
+          <div class="big"><app-yir-count-up [value]="stats.longestWeekStreak"></app-yir-count-up></div>
+          <div class="caption">weeks in a row</div>
+          <div class="sub">with at least one workout</div>
+        </div>
+        <div class="streak-card">
+          <mat-icon>donut_large</mat-icon>
+          <div class="big">{{ Formatter.percent(activeDaysRatio) }}</div>
+          <div class="caption">of days active</div>
+          <div class="sub">{{ stats.activeDays }} of {{ stats.daysInYear }} days</div>
+        </div>
+        <div class="streak-card" *ngIf="stats.busiestDay">
+          <mat-icon>bolt</mat-icon>
+          <div class="big">{{ formatter.duration(stats.busiestDay.movingTime) }}</div>
+          <div class="caption">biggest day</div>
+          <div class="sub">{{ Formatter.date(stats.busiestDay.date, "dddd, MMM D") }}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TIME OF DAY -->
+    <section class="section" appYirReveal>
+      <h2 class="section-title">When you move</h2>
+      <div class="habits-layout">
+        <div class="habit-block">
+          <app-yir-clock-chart
+            [hours]="stats.hours"
+            [centerTop]="stats.chronotype || ''"
+            [centerBottom]="stats.favoriteHour !== null ? 'peak ' + Formatter.hour(stats.favoriteHour) : ''"
+          ></app-yir-clock-chart>
+          <div class="habit-caption" *ngIf="stats.chronotype">
+            You're an <strong>{{ stats.chronotype }}</strong>: most workouts started around
+            {{ Formatter.hour(stats.favoriteHour) }}.
+          </div>
+        </div>
+        <div class="habit-block">
+          <app-yir-bar-chart
+            [labels]="Formatter.WEEKDAYS_SHORT"
+            [values]="stats.weekdays"
+            [displayValues]="weekdayDisplays"
+            [height]="220"
+            color="linear-gradient(180deg, #4cc9f0, #4361ee)"
+          ></app-yir-bar-chart>
+          <div class="habit-caption" *ngIf="stats.favoriteWeekday !== null">
+            <strong>{{ Formatter.WEEKDAYS[stats.favoriteWeekday] }}</strong> is your favorite day to train.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RECORDS -->
+    <section class="section" appYirReveal *ngIf="stats.records.length">
+      <h2 class="section-title">Standout moments</h2>
+      <div class="records-grid">
+        <button class="record-card" *ngFor="let record of stats.records" (click)="openActivity(record)"
+                matTooltip="Open activity">
+          <div class="record-head">
+            <mat-icon>{{ record.icon }}</mat-icon>
+            <span>{{ record.label }}</span>
+          </div>
+          <div class="record-value">{{ formatter.unit(record.value, record.unit) }}</div>
+          <div class="record-activity">
+            <mat-icon>{{ Formatter.sportIcon(record.activityType) }}</mat-icon>
+            <span class="name">{{ record.activityName }}</span>
+          </div>
+          <div class="record-date">{{ Formatter.date(record.date, "ddd, MMM D") }}</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- PEAK FITNESS -->
+    <section class="section" appYirReveal>
+      <h2 class="section-title">Peak fitness</h2>
+      <div class="fitness-card" *ngIf="peakFitness; else noFitness">
+        <div class="fitness-main">
+          <div class="big gradient-text"><app-yir-count-up [value]="peakFitness.ctl"></app-yir-count-up></div>
+          <div class="caption">peak fitness (CTL) reached on {{ Formatter.date(peakFitness.date, "MMMM D") }}</div>
+        </div>
+        <div class="fitness-journey">
+          <div><span>Jan 1</span><strong>{{ Formatter.number(peakFitness.startCtl) }}</strong></div>
+          <mat-icon>trending_flat</mat-icon>
+          <div class="peak"><span>Peak</span><strong>{{ Formatter.number(peakFitness.ctl) }}</strong></div>
+          <mat-icon>trending_flat</mat-icon>
+          <div><span>Year end</span><strong>{{ Formatter.number(peakFitness.endCtl) }}</strong></div>
+        </div>
+        <div class="footnote">Uses your Fitness Trend settings and includes all sports.</div>
+      </div>
+      <ng-template #noFitness>
+        <div class="empty-note" *ngIf="!peakFitnessLoading">
+          Not enough stress-scored activities to compute fitness for this year. Check your athlete settings
+          (FTP, threshold heart rate…).
+        </div>
+        <mat-progress-bar *ngIf="peakFitnessLoading" mode="indeterminate"></mat-progress-bar>
+      </ng-template>
+    </section>
+
+    <!-- HEART RATE ZONES -->
+    <section class="section" appYirReveal *ngIf="stats.zones.length">
+      <h2 class="section-title">Time in heart rate zones</h2>
+      <div class="zones">
+        <div class="zone-row" *ngFor="let zone of stats.zones; let i = index">
+          <span class="zone-label">Z{{ zone.zone }}</span>
+          <div class="zone-track">
+            <div
+              class="zone-bar"
+              [style.width.%]="zone.share * 100"
+              [style.background]="'hsl(' + (200 - (i * 200) / (stats.zones.length - 1 || 1)) + ', 85%, 60%)'"
+              [style.animation-delay.ms]="i * 90"
+            ></div>
+          </div>
+          <span class="zone-value">{{ formatter.duration(zone.seconds) }} · {{ Formatter.percent(zone.share) }}</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- INDOOR / COMMUTE / DEVICES -->
+    <section class="section" appYirReveal>
+      <h2 class="section-title">Inside, outside & gear</h2>
+      <div class="split-grid">
+        <div class="split-card">
+          <div class="split-head"><mat-icon>park</mat-icon> Outdoor vs <mat-icon>home</mat-icon> Indoor</div>
+          <div class="split-bar">
+            <div class="outdoor" [style.width.%]="(1 - indoorRatio) * 100"></div>
+            <div class="indoor" [style.width.%]="indoorRatio * 100"></div>
+          </div>
+          <div class="split-legend">
+            <span>{{ stats.split.outdoorCount }} outdoor · {{ formatter.duration(stats.split.outdoorTime) }}</span>
+            <span>{{ stats.split.indoorCount }} indoor · {{ formatter.duration(stats.split.indoorTime) }}</span>
+          </div>
+        </div>
+        <div class="split-card" *ngIf="stats.split.commuteCount">
+          <div class="split-head"><mat-icon>commute</mat-icon> Commutes</div>
+          <div class="big">{{ stats.split.commuteCount }}</div>
+          <div class="caption">commutes covering {{ formatter.distance(stats.split.commuteDistance) }}</div>
+        </div>
+        <div class="split-card" *ngIf="stats.devices.length">
+          <div class="split-head"><mat-icon>watch</mat-icon> Trusty devices</div>
+          <div class="device-row" *ngFor="let device of stats.devices">
+            <span class="device-name">{{ device.name }}</span>
+            <div class="device-track"><div [style.width.%]="(device.count / maxDeviceCount) * 100"></div></div>
+            <span class="device-count">{{ device.count }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAP -->
+    <section class="section" appYirReveal *ngIf="stats.locations.length">
+      <h2 class="section-title">Where you went</h2>
+      <app-yir-locations-map [locations]="stats.locations"></app-yir-locations-map>
+      <div class="footnote">{{ stats.locations.length }} outdoor activities mapped by their center point.</div>
+    </section>
+
+    <section class="outro" appYirReveal>
+      <div class="outro-title">What a year.</div>
+      <div class="outro-sub">Here's to an even bigger {{ stats.year + 1 }}.</div>
+      <button mat-flat-button class="play-button" (click)="playStory()">
+        <mat-icon>replay</mat-icon>
+        Replay as a story
+      </button>
+    </section>
+  </ng-container>
+
+  <ng-template #noActivities>
+    <section class="section empty">
+      <mat-icon>hotel</mat-icon>
+      <div>No {{ selectedSport ? Formatter.sportLabel(selectedSport) + " " : "" }}activities in {{ stats.year }}.</div>
+    </section>
+  </ng-template>
+</div>
+
+<ng-template #newDelta>new this year</ng-template>
